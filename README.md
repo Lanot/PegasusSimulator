@@ -1,9 +1,9 @@
 # Pegasus Simulator
 
-![IsaacSim 5.1.0](https://img.shields.io/badge/IsaacSim-5.1.0-brightgreen.svg)
-![PX4-Autopilot 1.14.3](https://img.shields.io/badge/PX4--Autopilot-1.14.3-brightgreen.svg)
-![ArduPilot-Copter 4.4](https://img.shields.io/badge/ArduPilot--Copter-4.4.0-brightgreen.svg)
-![Ubuntu 22.04](https://img.shields.io/badge/Ubuntu-22.04LTS-brightgreen.svg)
+![IsaacSim 6.0.1 / 6.2.x](https://img.shields.io/badge/IsaacSim-6.0.1%20%2F%206.2.x-brightgreen.svg)
+![PX4-Autopilot 1.17.0](https://img.shields.io/badge/PX4--Autopilot-1.17.0-brightgreen.svg)
+![ArduPilot-Copter 4.6.3](https://img.shields.io/badge/ArduPilot--Copter-4.6.3-brightgreen.svg)
+![Ubuntu 24.04](https://img.shields.io/badge/Ubuntu-24.04LTS-brightgreen.svg)
 [![](https://dcbadge.limes.pink/api/server/[INVITE](https://discord.gg/AjCxw2QUmt?style=flat))](https://discord.gg/AjCxw2QUmt)
 
 **Pegasus Simulator** is a framework built on top of [NVIDIA Omniverse](https://docs.omniverse.nvidia.com/) and [IsaacSim](https://docs.omniverse.nvidia.com/app_isaacsim/app_isaacsim/overview.html). It is designed to provide an easy yet powerful way of simulating the dynamics of vehicles. It provides a simulation interface for [PX4](https://px4.io/) and [ArduPilot](https://ardupilot.org/) integration, as well as a custom python control interface. At the moment, only multirotor vehicles are supported, with support for other vehicle topologies planned for future versions.
@@ -14,6 +14,40 @@
 </p>
 
 Check the provided documentation [here](https://pegasussimulator.github.io/PegasusSimulator/) to discover how to install and use this framework.
+
+## Isaac Sim 6 fork: compatibility and origin
+
+This [Lanot/PegasusSimulator fork](https://github.com/Lanot/PegasusSimulator)
+provides the custom Isaac Sim 6 port on branch
+[`isaac-sim-6`](https://github.com/Lanot/PegasusSimulator/tree/isaac-sim-6) . The compatibility scope of this branch is:
+
+| Component | Supported / exercised version |
+| --- | --- |
+| NVIDIA Isaac Sim | Ported to 6.0.1, with subsequent 6.2.x fixes; current local integration uses 6.2.0. |
+| PX4 SITL | v1.17.0. |
+| ArduPilot SITL | ArduCopter v4.6.3 (`913e171`); |
+| Host / ROS 2 | Ubuntu 24.04 / ROS 2 Jazzy. |
+
+Other version combinations require validation. ArduPilot integration remains
+experimental; successful SITL flight does not establish support for every
+vehicle model or external flight-control stack. The upstream release notes below
+describe historical releases, rather than the compatibility of this fork.
+
+The original upstream Isaac Sim 6 migration reference is
+[PR #144 — feat: migrate Pegasus to Isaac Sim 6.0](https://github.com/PegasusSimulator/PegasusSimulator/pull/144)
+by [iftahnaf](https://github.com/iftahnaf). It addresses the removed `omni.isaac.*`
+APIs, replacement of `World` and `dynamic_control`, and changes to vehicle physics
+and ROS 2 integration. This fork uses that migration work as a reference and
+contains custom follow-up fixes; its history records custom commits rather than
+a direct merge of PR #144.
+
+Notable fork commits include Isaac Sim 6.0.1 support (`e8935e9`, `ec79e1d`),
+PhysX startup fixes (`087fc64`), ArduPilot fixes (`6bfb2cb`), and Isaac Sim 6.2.x
+fixes (`150f951`). The companion
+[project_pegasus_isaac_sim](https://github.com/Lanot/aerostack2-project_pegasus_isaac_sim/tree/dev/isaac-sim-6)
+provides the world configuration and launch integration for selecting PX4 or
+ArduPilot SITL. Its supplied Aerostack2 Pixhawk/DDS flight-platform configuration
+targets PX4; ArduPilot requires a compatible flight-platform configuration.
 
 ## Latest Updates
 
