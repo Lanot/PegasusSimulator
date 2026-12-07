@@ -50,6 +50,11 @@ class ROS2PeopleBackend(PeopleBackend):
         self.pose_pub = self.node.create_publisher(PoseStamped, self._namespace + "/" + self._topic + str(self._id), rclpy.qos.qos_profile_sensor_data)
     
 
+    # custom method for inherited overrides
+    def _get_new_stamp(self):
+        """Return a new timestamp from the ROS node's clock."""
+        return self.node.get_clock().now().to_msg()
+
     def update_state(self, state):
         """
         Method that when implemented, should handle the receivel of the state of the vehicle using this callback
@@ -59,7 +64,7 @@ class ROS2PeopleBackend(PeopleBackend):
         pose = PoseStamped()
 
         # Update the header
-        pose.header.stamp = self.node.get_clock().now().to_msg()
+        pose.header.stamp = self._get_new_stamp()
         pose.header.frame_id = "map"
 
         # Fill the position and attitude of the vehicle in ENU
