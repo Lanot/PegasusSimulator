@@ -98,7 +98,7 @@ class IMU(Sensor):
         """
 
         # Gyroscopic terms
-        tau_g: float = self._accelerometer_bias_correlation_time
+        tau_g: float = self._gyroscope_bias_correlation_time
 
         # Discrete-time standard deviation equivalent to an "integrating" sampler with integration time dt
         sigma_g_d: float = 1 / np.sqrt(dt) * self._gyroscope_noise_density
