@@ -142,7 +142,11 @@ class IMU(Sensor):
 
         # Simulate the accelerometer noise processes and add them to the true linear aceleration values
         for i in range(3):
-            self._accelerometer_bias[i] = phi_a_d * self._accelerometer_bias[i] + sigma_b_a_d * np.random.randn()
+            self._accelerometer_bias[i] = (
+                    phi_a_d * self._accelerometer_bias[i]
+                    + sigma_b_a_d * np.random.randn()
+            )
+
             linear_acceleration[i] = (
                 linear_acceleration[i] + sigma_a_d * np.random.randn()
             ) + self._accelerometer_bias[i]
