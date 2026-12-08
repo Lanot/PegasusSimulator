@@ -145,7 +145,7 @@ class IMU(Sensor):
             self._accelerometer_bias[i] = phi_a_d * self._accelerometer_bias[i] + sigma_b_a_d * np.random.rand()
             linear_acceleration[i] = (
                 linear_acceleration[i] + sigma_a_d * np.random.randn()
-            ) #+ self._accelerometer_bias[i]
+            ) + self._accelerometer_bias[i]
 
         # TODO - Add small "noisy" to the attitude
 
