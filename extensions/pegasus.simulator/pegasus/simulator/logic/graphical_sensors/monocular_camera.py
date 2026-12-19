@@ -15,7 +15,7 @@ from omni.usd import get_stage_next_free_path
 
 # Auxiliary scipy and numpy modules
 import numpy as np
-from scipy.spatial.transform import Rotation
+from .sensor_orientation import euler_zyx_to_quaternion_wxyz
 
 
 class MonocularCamera(GraphicalSensor):
@@ -56,7 +56,8 @@ class MonocularCamera(GraphicalSensor):
         # Configurations of the camera
         self._depth = config.get("depth", True)
         self._position = config.get("position", np.array([0.30, 0.0, 0.0]))
-        self._orientation = config.get("orientation", np.array([0.0, 0.0, 180.0]))
+        # Mount angles are intrinsic ZYX [yaw, pitch, roll] degrees in body FLU.
+        self._orientation = config.get("orientation", np.array([0.0, 0.0, 0.0]))
         self._resolution = config.get("resolution", (1920, 1200))
         self._clipping_range = config.get("clipping_range", (0.05, 100.0))
         self._frequency = config.get("frequency", 30)
@@ -104,7 +105,11 @@ class MonocularCamera(GraphicalSensor):
             resolution=self._resolution)
         
         # Set the camera position locally with respect to the drone
-        self._camera.set_local_pose(np.array(self._position), Rotation.from_euler("ZYX", self._orientation, degrees=True).as_quat())
+        self._camera.set_local_pose(
+            np.array(self._position),
+            euler_zyx_to_quaternion_wxyz(self._orientation),
+            camera_axes="world",
+        )
         
     def start(self):
 

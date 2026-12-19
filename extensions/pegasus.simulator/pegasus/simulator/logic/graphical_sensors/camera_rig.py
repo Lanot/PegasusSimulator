@@ -1,6 +1,6 @@
 """Synchronized ideal stereo and RGB-D rigs for Isaac Sim 6.2."""
 import numpy as np
-from scipy.spatial.transform import Rotation
+from .sensor_orientation import euler_zyx_to_quaternion_wxyz
 
 from .graphical_sensor import GraphicalSensor
 from .camera_rig_config import normalize_config, stream_specs
@@ -40,8 +40,9 @@ class CameraRig(GraphicalSensor):
             stage, vehicle.prim_path + '/body/' + self.camera_name, False)
         root = UsdGeom.Xform.Define(stage, self._stage_prim_path)
         root.AddTranslateOp().Set(Gf.Vec3d(*self.config['position']))
-        q = Rotation.from_euler('ZYX', self.config['orientation'], degrees=True).as_quat()
-        root.AddOrientOp().Set(Gf.Quatf(float(q[3]), Gf.Vec3f(*map(float, q[:3]))))
+        q = euler_zyx_to_quaternion_wxyz(self.config['orientation'])
+        root.AddOrientOp().Set(Gf.Quatf(float(q[0]), Gf.Vec3f(*map(float, q[1:]))))
+
         prefix = self.config.get('frame_prefix', vehicle.prim_path.rsplit('/', 1)[-1])
         self._frame_base = prefix + '_' + self.camera_name
         self._parent_frame = self.config.get('parent_frame', prefix + '_base_link')

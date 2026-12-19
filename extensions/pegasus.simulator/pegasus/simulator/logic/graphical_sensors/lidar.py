@@ -17,7 +17,7 @@ from omni.usd import get_stage_next_free_path
 
 # Auxiliary scipy and numpy modules
 import numpy as np
-from scipy.spatial.transform import Rotation
+from .sensor_orientation import euler_zyx_to_quaternion_wxyz
 
 # Import the replicatore core module used for writing graphical data to ROS 2
 import omni.replicator.core as rep
@@ -42,7 +42,9 @@ class Lidar(GraphicalSensor):
 
         # Configurations of the Lidar
         self._position = config.get("position", np.array([0.0, 0.0, 0.10]))
-        self._orientation = Rotation.from_euler("ZYX", config.get("orientation", np.array([0.0, 0.0, 0.0])), degrees=True).as_quat()
+        self._orientation = euler_zyx_to_quaternion_wxyz(
+            config.get("orientation", np.array([0.0, 0.0, 0.0]))
+        )
         self._sensor_configuration = config.get("sensor_configuration", "Example_Rotary")
         self._show_render = config.get("show_render", False)
 
@@ -66,7 +68,7 @@ class Lidar(GraphicalSensor):
             parent=self._vehicle.prim_path + "/body",
             config= self._sensor_configuration["sensor_configuration"],
             translation=(self._position[0], self._position[1], self._position[2]),
-            orientation=Gf.Quatd(self._orientation[3], self._orientation[0], self._orientation[1], self._orientation[2])
+            orientation=Gf.Quatd(*map(float, self._orientation))
         )
     
     def start(self):
