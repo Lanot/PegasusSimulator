@@ -166,7 +166,8 @@ class GPS(Sensor):
         self._state = {
             "latitude": np.degrees(latitude),
             "longitude": np.degrees(longitude),
-            "altitude": state.position[2] + self._origin_alt - self._noise_gps_pos[2] + self._gps_bias[2],
+            #"altitude": state.position[2] + self._origin_alt - self._noise_gps_pos[2] + self._gps_bias[2],
+            "altitude": state.position[2] - self._noise_gps_pos[2] + self._gps_bias[2],
             "eph": 1.0,
             "epv": 1.0,
             "speed": speed,
@@ -182,7 +183,8 @@ class GPS(Sensor):
             "sattelites_visible": self._sattelites_visible,
             "latitude_gt": latitude_gt,
             "longitude_gt": longitude_gt,
-            "altitude_gt": state.position[2] + self._origin_alt,
+            #"altitude_gt": state.position[2] + self._origin_alt,
+            "altitude_gt": state.position[2]
         }
 
         return self._state
