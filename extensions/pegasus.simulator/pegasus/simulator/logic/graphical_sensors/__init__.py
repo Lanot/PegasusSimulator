@@ -5,4 +5,5 @@
 
 from .graphical_sensor import GraphicalSensor
 from .monocular_camera import MonocularCamera
+from .camera_rig import CameraRig, StereoCamera, RGBDCamera, RealSenseCamera
 #from .lidar import Lidar

@@ -135,7 +135,10 @@ class Vehicle:
         # --------------------------------------------------------------------
         # -------------------- Add sensors to the vehicle --------------------
         # --------------------------------------------------------------------
-        self._sensors = sensors
+        self._sensors = list(sensors)
+        # Compound graphical payloads can also carry physical sensors (e.g. D435i IMU).
+        for graphical_sensor in graphical_sensors:
+            self._sensors.extend(getattr(graphical_sensor, "physical_sensors", ()))
 
         for sensor in self._sensors:
             sensor.initialize(self, PegasusInterface().latitude, PegasusInterface().longitude, PegasusInterface().altitude)

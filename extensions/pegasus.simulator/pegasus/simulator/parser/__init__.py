@@ -8,3 +8,4 @@ from .thrusters_parser import ThrustersParser
 from .dynamics_parser import DynamicsParser
 from .backends_parser import BackendsParser
 from .graphs_parser import GraphParser
+from .graphical_sensor_parser import GraphicalSensorParser

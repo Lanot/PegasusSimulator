@@ -103,6 +103,8 @@ class ROS2Backend(Backend):
         # NOTE: this is done this way, because the writers move data from the GPU->CPU and then publish it to ROS2
         # in a separate thread. This is done to avoid blocking the simulation
         self.graphical_sensors_writers = {}
+        self._camera_rig_publishers = {}
+        self._camera_imu_publishers = {}
         
         # Setup zero input reference for the thrusters
         self.input_ref = [0.0 for i in range(self._num_rotors)]
@@ -299,6 +301,8 @@ class ROS2Backend(Backend):
 
         if sensor_type == "IMU":
             self.update_imu_data(data)
+        elif sensor_type == "CameraIMU":
+            self.update_camera_imu_data(data)
         elif sensor_type == "GPS":
             self.update_gps_data(data)
         elif sensor_type == "Magnetometer":
@@ -317,10 +321,52 @@ class ROS2Backend(Backend):
 
         if sensor_type == "MonocularCamera":
             self.update_monocular_camera_data(data)
+        elif sensor_type == "CameraRig":
+            self.update_camera_rig_data(data)
         elif sensor_type == "Lidar":
             self.update_lidar_data(data)
         else:
             pass
+
+    def update_camera_rig_data(self, data):
+        from pegasus.simulator.logic.backends.camera_rig_ros2 import CameraRigROS2Publisher
+        name = data['camera_name']
+        signature = tuple((view, camera._render_product_path) for view, camera in data['cameras'].items())
+        current = self._camera_rig_publishers.get(name)
+        if current is not None and current.signature != signature:
+            current.close()
+            del self._camera_rig_publishers[name]
+        if name not in self._camera_rig_publishers:
+            namespace = getattr(self, '_exact_namespace', None) or self._namespace + str(self._id)
+            self._camera_rig_publishers[name] = CameraRigROS2Publisher(self.node, namespace, data)
+
+    def update_camera_imu_data(self, data):
+        from builtin_interfaces.msg import Time
+        from isaacsim.core.simulation_manager import SimulationManager
+        from rclpy.qos import qos_profile_sensor_data
+
+        name = data['camera_name']
+        if name not in self._camera_imu_publishers:
+            namespace = getattr(self, '_exact_namespace', None) or self._namespace + str(self._id)
+            self._camera_imu_publishers[name] = self.node.create_publisher(
+                Imu, namespace.rstrip('/') + '/' + name + '/imu', qos_profile_sensor_data)
+
+        stamp = round(SimulationManager.get_simulation_time() * 1_000_000_000)
+        sec, nanosec = divmod(stamp, 1_000_000_000)
+
+        msg = Imu()
+        msg.header.stamp = Time(sec=sec, nanosec=nanosec)
+        msg.header.frame_id = data['frame_id']
+        msg.orientation.w = 1.0
+        msg.orientation_covariance[0] = -1.0
+        msg.angular_velocity.x, msg.angular_velocity.y, msg.angular_velocity.z = map(float, data['angular_velocity'])
+        msg.linear_acceleration.x, msg.linear_acceleration.y, msg.linear_acceleration.z = map(float, data['linear_acceleration'])
+
+        for index in (0, 4, 8):
+            msg.angular_velocity_covariance[index] = data['gyro_variance']
+            msg.linear_acceleration_covariance[index] = data['accel_variance']
+
+        self._camera_imu_publishers[name].publish(msg)
 
     def update_imu_data(self, data):
 
@@ -507,9 +553,17 @@ class ROS2Backend(Backend):
         # Reset the reference for the thrusters
         self.input_ref = [0.0 for i in range(self._num_rotors)]
 
+        for publisher in self._camera_rig_publishers.values():
+            publisher.close()
+        self._camera_rig_publishers.clear()
+
     def reset(self):
         """
         Method that when implemented, should handle the reset of the vehicle simulation to its original state
         """
         # Reset the reference for the thrusters
         self.input_ref = [0.0 for i in range(self._num_rotors)]
+
+        for publisher in self._camera_rig_publishers.values():
+            publisher.close()
+        self._camera_rig_publishers.clear()

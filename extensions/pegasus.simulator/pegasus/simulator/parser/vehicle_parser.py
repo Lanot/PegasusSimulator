@@ -6,6 +6,7 @@ import carb
 
 # Sensors that can be used with the vehicles
 from pegasus.simulator.parser import Parser, SensorParser, ThrustersParser, DynamicsParser, BackendsParser
+from pegasus.simulator.parser import GraphicalSensorParser
 from pegasus.simulator.logic.vehicles import MultirotorConfig
 
 
@@ -20,6 +21,7 @@ class VehicleParser(Parser):
         self.thrusters_parser = ThrustersParser()
         self.dynamics_parser = DynamicsParser()
         self.backends_parser = BackendsParser()
+        self.graphical_sensor_parser = GraphicalSensorParser()
 
     def parse(self, data_type: str, data_dict={}):
 
@@ -82,6 +84,21 @@ class VehicleParser(Parser):
         multirotor_configuration.thrust_curve = thrusters
         multirotor_configuration.drag = dynamics
         multirotor_configuration.sensors = sensors
+
+        graphical = data_dict.get('graphical_sensors', [])
+        if not isinstance(graphical, list):
+            raise ValueError('graphical_sensors must be a list of type/name/config mappings')
+        names = set()
+        multirotor_configuration.graphical_sensors = []
+        for payload in graphical:
+            if not isinstance(payload, dict) or not isinstance(payload.get('type'), str):
+                raise ValueError('Each graphical sensor requires a type')
+            name = payload.get('name', payload['type'])
+            if name in names:
+                raise ValueError(f'Duplicate graphical sensor name: {name}')
+            names.add(name)
+            multirotor_configuration.graphical_sensors.append(
+                self.graphical_sensor_parser.parse(payload['type'], payload))
         multirotor_configuration.backends = backends
 
         return multirotor_configuration
