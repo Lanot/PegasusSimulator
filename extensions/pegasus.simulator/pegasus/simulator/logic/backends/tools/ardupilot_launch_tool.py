@@ -11,6 +11,7 @@ import signal
 import tempfile
 import subprocess
 import psutil
+import yaml
 
 # BEGIN CUSTOM: Dependencies for resolving the SITL home location.
 import math
@@ -61,7 +62,7 @@ class ArduPilotLaunchTool:
     def _get_vehicle_frame(self):
         return self.ardupilot_model
     
-    # BEGIN CUSTOM: Use the stage's Cesium origin before consulting the SITL configuration.
+    # BEGIN CUSTOM: Use the pg origin before consulting the SITL configuration.
     @staticmethod
     def _format_sitl_home(latitude, longitude, altitude, heading):
         try:
@@ -75,27 +76,24 @@ class ArduPilotLaunchTool:
         return None
 
     def _sitl_home(self):
-        try:
-            import omni.usd
-        except ModuleNotFoundError as error:
-            if error.name not in ("omni", "omni.usd"):
-                raise
-            stage = None
-        else:
-            stage = omni.usd.get_context().get_stage()
-        #print("\n\n_sitl_home\n\n")
-        georef = stage.GetPrimAtPath("/CesiumGeoreference") if stage is not None else None
-        #print("georef: ", georef)
-        if georef and georef.IsActive():
-            prefix = "cesium:georeferenceOrigin:"
-            coordinates = []
-            for name in ("latitude", "longitude", "height"):
-                attribute = georef.GetAttribute(prefix + name)
-                coordinates.append(attribute.Get() if attribute and attribute.HasAuthoredValueOpinion() else None)
-            home = self._format_sitl_home(*coordinates, 0.0)
-            if home is not None:
-                return home
-        #print("home: ", home)
+        """Use the geographic world origin configured in Pegasus."""
+        from pegasus.simulator.logic.interface.pegasus_interface import (
+            PegasusInterface,
+        )
+
+        pg = PegasusInterface()
+
+        # altitude = configured SITL origin altitude + IsaacSim world Z
+        home = self._format_sitl_home(
+            pg.latitude,
+            pg.longitude,
+            pg.altitude, # usually 0, but ArduPilot’s JSON backend then adds the vehicle’s world height
+            0.0,  # SITL home heading, degrees
+        )
+
+        if home is not None:
+            return home
+
         import yaml
 
         config_path = Path(__file__).resolve().parents[5] / "config" / "configs.yaml"
@@ -106,6 +104,7 @@ class ArduPilotLaunchTool:
                 settings = (yaml.safe_load(config_file) or {}).get("ardupilot_home")
         except FileNotFoundError:
             return None
+
         if settings is None:
             return None
 
@@ -113,19 +112,14 @@ class ArduPilotLaunchTool:
             settings.get("latitude"), settings.get("longitude"),
             settings.get("altitude", 0.0), settings.get("heading", 0.0),
         )
-        #print("home: ", home)
 
         if home is None:
             raise ValueError("Invalid ardupilot_home in Pegasus configs.yaml")
         return home
     # END CUSTOM: Keep the ArduPilot default when neither source provides a location.
 
-    def launch_ardupilot(self):
-        """
-        Method that will launch a ardupilot instance with the specified configuration
-        """
-        # sim_vehicle.py -v ArduCopter -f gazebo-iris --mode JSON --console --map
-        command = [
+    def _get_launch_command(self):
+        return [
             "python3", f"{self.ardupilot_dir}/Tools/autotest/sim_vehicle.py",
             "-v", "ArduCopter",
             "-f", f"{self._get_vehicle_frame()}",
@@ -140,13 +134,21 @@ class ArduPilotLaunchTool:
             "--out", "127.0.0.1:14550",
             # END CUSTOM: QGroundControl telemetry forwarding.
         ]
-        # BEGIN CUSTOM: Pass the resolved home to sim_vehicle.py.
+
+    def launch_ardupilot(self):
+        """
+        Method that will launch a ardupilot instance with the specified configuration
+        """
+        # sim_vehicle.py -v ArduCopter -f gazebo-iris --mode JSON --console --map
+        # BEGIN CUSTOM
+        command = self._get_launch_command()
+
         home = self._sitl_home()
         if home is not None:
             command.extend(["--custom-location", home])
-        # END CUSTOM: SITL home argument.
+        # END CUSTOM
         command: str = " ".join(command)
-        
+
         # Run in a seperate bash window
         self.ardupilot_process = subprocess.Popen(
             # ["gnome-terminal", '--disable-factory', '--', 'bash', '-c', command],

@@ -44,12 +44,8 @@ class PX4LaunchTool:
         self.environment = os.environ
         self.environment["PX4_SIM_MODEL"] = px4_model
 
-    def launch_px4(self):
-        """
-        Method that will launch a px4 instance with the specified configuration
-        """
-        self.px4_process = subprocess.Popen(
-            [
+    def _get_launch_command(self):
+        return [
                 self.px4_dir + "/build/px4_sitl_default/bin/px4",
                 self.px4_dir + "/ROMFS/px4fmu_common/",
                 "-s",
@@ -57,7 +53,14 @@ class PX4LaunchTool:
                 "-i",
                 str(self.vehicle_id),
                 "-d",
-            ],
+            ]
+
+    def launch_px4(self):
+        """
+        Method that will launch a px4 instance with the specified configuration
+        """
+        self.px4_process = subprocess.Popen(
+            self._get_launch_command(),
             cwd=self.root_fs.name,
             shell=False,
             env=self.environment,
